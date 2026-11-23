@@ -1,9 +1,58 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { site, links, projects, techStack, setup } from './config.js'
+import { DashboardMock, ServerMock } from './Mocks.jsx'
 import './stack.css'
+import './mocks.css'
+import './features.css'
 
 const ease = [0.22, 1, 0.36, 1]
+
+const roles = ['Developer', 'Creator', 'Builder']
+
+const caseStudies = {
+  'FRIDAY V2': {
+    problem: 'Running a Discord server well means handling moderation, security and setup in one place, without juggling separate bots.',
+    built: 'A multipurpose bot on discord.js v14 with Firestore storage. It covers moderation, anti-nuke protection, verification, ModMail and per-server configuration.',
+    mock: 'server',
+  },
+  'FRIDAY Dashboard': {
+    problem: 'Changing bot settings through commands is slow. A web panel makes server settings easier to see and change.',
+    built: 'A web dashboard where you pick a server, adjust moderation and security settings, and sign in with Discord OAuth2.',
+    mock: 'dashboard',
+  },
+  'FRIDAY Legal': {
+    problem: 'A public bot needs clear Terms of Service and a Privacy Policy that people can find.',
+    built: 'A separate documentation site on GitHub Pages with the Terms of Service and Privacy Policy.',
+    mock: null,
+  },
+}
+
+const sectionCards = [
+  ['01', 'Work', '#work', 'Projects I have built and am still building', '#EAE6F5'],
+  ['02', 'About', '#about', 'Who I am and how I learn', '#E7EFF8'],
+  ['03', 'Craft', '#craft', 'Tools I use and things I am learning', '#F5E9DF'],
+  ['04', 'Contact', '#contact', 'Start a conversation or find a collaborator', '#FFFFFF'],
+]
+
+const interests = [
+  'Software development',
+  'Web development',
+  'Discord bots',
+  'Automation',
+  'Backend systems',
+  'Databases & infrastructure',
+  'UI/UX design',
+  'PC hardware',
+  'Gaming technology',
+  'Minecraft modding & optimisation',
+]
+
+const principles = [
+  ['Build something real', 'I learn fastest from projects that actually run, break and get fixed.'],
+  ['Keep it honest', 'I call things what they are: a bot in progress is in progress, not finished.'],
+  ['Small, then bigger', 'Start with one feature that works, then grow it into a system.'],
+]
 
 function useTheme() {
   const [theme, setTheme] = useState(() => {
@@ -20,7 +69,7 @@ function useTheme() {
   return [theme, () => setTheme((current) => current === 'light' ? 'dark' : 'light')]
 }
 
-function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
+function Reveal({ children, className = '', delay = 0 }) {
   const reduce = useReducedMotion()
   return (
     <motion.div
@@ -32,6 +81,31 @@ function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
     >
       {children}
     </motion.div>
+  )
+}
+
+function RotatingRole() {
+  const reduce = useReducedMotion()
+  const [index, setIndex] = useState(0)
+  useEffect(() => {
+    if (reduce) return undefined
+    const timer = setInterval(() => setIndex((i) => (i + 1) % roles.length), 2200)
+    return () => clearInterval(timer)
+  }, [reduce])
+  return (
+    <span className="role-word" aria-live="off">
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={roles[index]}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.4, ease }}
+        >
+          {roles[index]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   )
 }
 
@@ -93,7 +167,7 @@ function Hero() {
             ADRIEN<span className="hero-period">.</span>
           </motion.h1>
           <motion.div className="hero-subline" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.75, duration: 0.8 }}>
-            <span className="hero-alias">aka Twirly</span><span className="hero-rule" /><span className="hero-role">Developer in progress. Builder by instinct.</span>
+            <span className="hero-alias">aka Twirly</span><span className="hero-rule" /><span className="hero-role">I am a <RotatingRole /></span>
           </motion.div>
           <motion.p className="hero-description" initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85, duration: 0.8 }}>
             I turn curiosity into projects — from Discord systems to little experiments that teach me something new.
@@ -115,6 +189,22 @@ function Hero() {
   )
 }
 
+function SectionDoors() {
+  return (
+    <Reveal className="doors-wrap">
+      <nav className="doors" aria-label="Jump to a section">
+        {sectionCards.map(([num, label, href, text, colour]) => (
+          <a key={href} className="door" href={href} style={{ '--c': colour }}>
+            <span className="door-num">{num}</span>
+            <div><h3>{label}</h3><p>{text}</p></div>
+            <span className="door-arrow" aria-hidden="true">↘</span>
+          </a>
+        ))}
+      </nav>
+    </Reveal>
+  )
+}
+
 function Marquee() {
   return <div className="marquee" aria-label="Curiosity, creativity, iteration"><div className="marquee-track">{Array.from({ length: 4 }, (_, i) => <span key={i}>CURIOUS BY NATURE <i>✳</i> BUILT THROUGH EXPERIMENTS <i>✳</i> ALWAYS IN PROGRESS <i>✳</i></span>)}</div></div>
 }
@@ -129,7 +219,6 @@ function SectionIntro({ index, kicker, title, children }) {
 }
 
 function About() {
-  const interests = ['Software & web development', 'Discord systems', 'Automation', 'Backend architecture', 'Databases', 'Interface design', 'PC hardware', 'Gaming technology']
   const values = [['01', 'Build to understand', 'The fastest way I learn is by making something real, then improving it.'], ['02', 'Stay curious', 'I like exploring how systems work, why they fail and what could work better.'], ['03', 'Keep it honest', 'Progress is progress. I would rather show the real process than pretend everything is finished.']]
   return (
     <section className="about-section section-pad" id="about">
@@ -157,6 +246,7 @@ function ProjectArtwork({ variant = 'friday' }) {
 }
 
 function ProjectDetails({ project, onClose }) {
+  const study = caseStudies[project.title]
   useEffect(() => {
     const previous = document.activeElement
     const closeOnEscape = (event) => {
@@ -173,8 +263,7 @@ function ProjectDetails({ project, onClose }) {
     }
     document.addEventListener('keydown', closeOnEscape)
     document.body.style.overflow = 'hidden'
-    const closeButton = document.querySelector('.project-dialog-close')
-    closeButton?.focus()
+    document.querySelector('.project-dialog-close')?.focus()
     return () => { document.removeEventListener('keydown', closeOnEscape); document.body.style.overflow = ''; previous?.focus?.() }
   }, [onClose])
   return (
@@ -182,6 +271,15 @@ function ProjectDetails({ project, onClose }) {
       <motion.section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" initial={{ y: 30, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.35, ease }}>
         <button className="project-dialog-close" onClick={onClose} aria-label="Close project details">CLOSE ×</button>
         <p className="eyebrow">{project.status} / CASE STUDY</p><h3 id="dialog-title">{project.title}</h3><p className="dialog-description">{project.description}</p>
+        {study && study.mock && (
+          <div className="dialog-mock" aria-hidden="true">{study.mock === 'server' ? <ServerMock /> : <DashboardMock />}</div>
+        )}
+        {study && (
+          <div className="case-study">
+            <span className="micro-label">THE PROBLEM</span><p>{study.problem}</p>
+            <span className="micro-label">WHAT I BUILT</span><p>{study.built}</p>
+          </div>
+        )}
         <div className="dialog-columns"><div><span className="micro-label">FEATURES</span><ul>{project.features.map((item) => <li key={item}>{item}</li>)}</ul></div><div><span className="micro-label">TECHNOLOGY</span><div className="interest-list">{project.tech.map((item) => <span key={item}>{item}</span>)}</div></div></div>
         <div className="dialog-links">{project.github && <a href={project.github} target="_blank" rel="noreferrer">Source code ↗</a>}{project.live && <a href={project.live} target="_blank" rel="noreferrer">Visit live project ↗</a>}</div>
       </motion.section>
@@ -277,7 +375,9 @@ export default function App() {
     <div className="site-shell">
       <Navigation theme={theme} onToggle={toggleTheme} />
       <main>
-        <Hero /><Marquee /><About /><Work /><Playground /><Craft /><Setup /><Contact />
+        <Hero />
+        <SectionDoors />
+        <Marquee /><About /><Work /><Playground /><Craft /><Setup /><Contact />
       </main>
       <Footer />
     </div>
