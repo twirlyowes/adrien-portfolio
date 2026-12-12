@@ -1,32 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { site, links, projects, techStack, setup } from './config.js'
+import { site, links, techStack, setup } from './config.js'
 import { DashboardMock, ServerMock } from './Mocks.jsx'
 import './stack.css'
 import './mocks.css'
 import './features.css'
+import './lab.css'
 
 const ease = [0.22, 1, 0.36, 1]
 
 const roles = ['Developer', 'Creator', 'Builder']
-
-const caseStudies = {
-  'FRIDAY V2': {
-    problem: 'Running a Discord server well means handling moderation, security and setup in one place, without juggling separate bots.',
-    built: 'A multipurpose bot on discord.js v14 with Firestore storage. It covers moderation, anti-nuke protection, verification, ModMail and per-server configuration.',
-    mock: 'server',
-  },
-  'FRIDAY Dashboard': {
-    problem: 'Changing bot settings through commands is slow. A web panel makes server settings easier to see and change.',
-    built: 'A web dashboard where you pick a server, adjust moderation and security settings, and sign in with Discord OAuth2.',
-    mock: 'dashboard',
-  },
-  'FRIDAY Legal': {
-    problem: 'A public bot needs clear Terms of Service and a Privacy Policy that people can find.',
-    built: 'A separate documentation site on GitHub Pages with the Terms of Service and Privacy Policy.',
-    mock: null,
-  },
-}
 
 const sectionCards = [
   ['01', 'Work', '#work', 'Projects I have built and am still building', '#EAE6F5'],
@@ -53,6 +36,74 @@ const principles = [
   ['Keep it honest', 'I call things what they are: a bot in progress is in progress, not finished.'],
   ['Small, then bigger', 'Start with one feature that works, then grow it into a system.'],
 ]
+
+const ecosystem = [
+  {
+    id: 'bot',
+    label: 'Bot',
+    kicker: '01 — DISCORD BOT / ACTIVE',
+    title: 'FRIDAY V2',
+    body: 'A multipurpose Discord bot for keeping servers organised, safe and easy to configure. It is the core of the ecosystem and still evolving.',
+    features: ['Moderation', 'Anti-nuke protection', 'Verification & captcha', 'ModMail', 'Temporary voice channels', 'Per-server configuration'],
+    tech: ['Node.js', 'discord.js v14', 'Firebase / Firestore'],
+    learned: 'Keeping a bot reliable means designing for failure: rate limits, storage quotas and settings that change while the bot is running.',
+    linkLabel: 'View source code',
+    href: links.fridayRepo,
+    visual: 'server',
+  },
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    kicker: '02 — MANAGEMENT INTERFACE / LIVE',
+    title: 'FRIDAY Dashboard',
+    body: 'A web panel for picking a server and changing its settings without typing commands. It signs in with Discord so you only see servers you manage.',
+    features: ['Server selection', 'Moderation settings', 'Security controls'],
+    tech: ['HTML', 'CSS', 'JavaScript', 'Discord OAuth2'],
+    learned: 'Sign-in and permissions are where mistakes are costly, so the server has to check access, not just the interface.',
+    linkLabel: 'Visit live dashboard',
+    href: links.fridayDashboard,
+    visual: 'dashboard',
+  },
+  {
+    id: 'legal',
+    label: 'Legal & docs',
+    kicker: '03 — DOCUMENTATION / LIVE',
+    title: 'FRIDAY Legal',
+    body: 'A separate documentation site with the Terms of Service and Privacy Policy for FRIDAY, published on GitHub Pages.',
+    features: ['Terms of Service', 'Privacy Policy'],
+    tech: ['GitHub Pages'],
+    learned: 'Public bots need plain, findable legal pages. Keeping them in their own repo makes them easy to update without touching the bot.',
+    linkLabel: 'Visit legal site',
+    href: links.fridayLegal,
+    visual: 'legal',
+  },
+]
+
+const permissionBits = [
+  ['Create invite', 0],
+  ['Kick members', 1],
+  ['Ban members', 2],
+  ['Administrator', 3],
+  ['Manage channels', 4],
+  ['Manage server', 5],
+  ['Add reactions', 6],
+  ['View audit log', 7],
+  ['View channel', 10],
+  ['Send messages', 11],
+  ['Manage messages', 13],
+  ['Embed links', 14],
+  ['Attach files', 15],
+  ['Read history', 16],
+  ['Connect', 20],
+  ['Speak', 21],
+  ['Mute members', 22],
+  ['Manage roles', 28],
+  ['Manage webhooks', 29],
+]
+
+const defaultPermissions = [10, 11, 16]
+
+const terminalHelp = 'Commands: help, whoami, stack, python, clear'
 
 function useTheme() {
   const [theme, setTheme] = useState(() => {
@@ -245,77 +296,148 @@ function ProjectArtwork({ variant = 'friday' }) {
   )
 }
 
-function ProjectDetails({ project, onClose }) {
-  const study = caseStudies[project.title]
-  useEffect(() => {
-    const previous = document.activeElement
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'Tab') {
-        const dialog = document.querySelector('.project-dialog')
-        const focusable = dialog?.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
-        if (!focusable?.length) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-      }
-    }
-    document.addEventListener('keydown', closeOnEscape)
-    document.body.style.overflow = 'hidden'
-    document.querySelector('.project-dialog-close')?.focus()
-    return () => { document.removeEventListener('keydown', closeOnEscape); document.body.style.overflow = ''; previous?.focus?.() }
-  }, [onClose])
-  return (
-    <motion.div className="dialog-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <motion.section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" initial={{ y: 30, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.35, ease }}>
-        <button className="project-dialog-close" onClick={onClose} aria-label="Close project details">CLOSE ×</button>
-        <p className="eyebrow">{project.status} / CASE STUDY</p><h3 id="dialog-title">{project.title}</h3><p className="dialog-description">{project.description}</p>
-        {study && study.mock && (
-          <div className="dialog-mock" aria-hidden="true">{study.mock === 'server' ? <ServerMock /> : <DashboardMock />}</div>
-        )}
-        {study && (
-          <div className="case-study">
-            <span className="micro-label">THE PROBLEM</span><p>{study.problem}</p>
-            <span className="micro-label">WHAT I BUILT</span><p>{study.built}</p>
-          </div>
-        )}
-        <div className="dialog-columns"><div><span className="micro-label">FEATURES</span><ul>{project.features.map((item) => <li key={item}>{item}</li>)}</ul></div><div><span className="micro-label">TECHNOLOGY</span><div className="interest-list">{project.tech.map((item) => <span key={item}>{item}</span>)}</div></div></div>
-        <div className="dialog-links">{project.github && <a href={project.github} target="_blank" rel="noreferrer">Source code ↗</a>}{project.live && <a href={project.live} target="_blank" rel="noreferrer">Visit live project ↗</a>}</div>
-      </motion.section>
-    </motion.div>
-  )
+function EcosystemVisual({ kind }) {
+  if (kind === 'server') return <ServerMock />
+  if (kind === 'dashboard') return <DashboardMock />
+  return <ProjectArtwork variant="legal" />
 }
 
 function Work() {
-  const [active, setActive] = useState(null)
-  const flagship = projects[0]
-  const dashboard = projects[1]
-  const legal = projects[2]
+  const [tab, setTab] = useState('bot')
+  const current = ecosystem.find((item) => item.id === tab) ?? ecosystem[0]
   return (
     <section className="work-section section-pad" id="work">
-      <SectionIntro index="03" kicker="SELECTED WORK" title={<>Ideas, meet<br /><em>execution.</em></>}><span>One evolving ecosystem, built piece by piece. Each part solves a different problem.</span></SectionIntro>
-      <Reveal className="flagship-project">
-        <button className="project-feature" onClick={() => setActive(flagship)} aria-label={`View ${flagship.title} details`}>
-          <ProjectArtwork variant="friday" />
-          <span className="feature-copy"><span className="micro-label">01 — FLAGSHIP PROJECT / ACTIVE</span><strong>FRIDAY<br /><em>V2.</em></strong><span className="feature-description">{flagship.description}</span><span className="feature-cta">Explore the build <b>↗</b></span></span>
-        </button>
+      <SectionIntro index="03" kicker="SELECTED WORK" title={<>One ecosystem,<br /><em>three parts.</em></>}><span>FRIDAY is a Discord bot with a dashboard and documentation. Each part solves a different problem.</span></SectionIntro>
+      <Reveal className="ecosystem">
+        <div className="eco-tabs" role="tablist" aria-label="FRIDAY parts">
+          {ecosystem.map((item) => (
+            <button key={item.id} id={`tab-${item.id}`} role="tab" className="eco-tab" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} onClick={() => setTab(item.id)}>{item.label}</button>
+          ))}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.div key={current.id} id={`panel-${current.id}`} role="tabpanel" aria-labelledby={`tab-${current.id}`} className="eco-panel"
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease }}>
+            <div className="eco-copy">
+              <span className="micro-label">{current.kicker}</span>
+              <h3>{current.title}</h3>
+              <p>{current.body}</p>
+              <span className="micro-label">ARCHITECTURE HIGHLIGHTS</span>
+              <ul>{current.features.map((f) => <li key={f}>{f}</li>)}</ul>
+              <span className="micro-label">BUILT WITH</span>
+              <div className="tags">{current.tech.map((t) => <span key={t}>{t}</span>)}</div>
+              <span className="micro-label">WHAT I LEARNED</span>
+              <p>{current.learned}</p>
+              <a className="eco-link" href={current.href} target="_blank" rel="noreferrer">{current.linkLabel} ↗</a>
+            </div>
+            <div className="eco-visual" aria-hidden="true"><EcosystemVisual kind={current.visual} /></div>
+          </motion.div>
+        </AnimatePresence>
       </Reveal>
-      <div className="related-projects">
-        <Reveal><button className="related-card" onClick={() => setActive(dashboard)}><ProjectArtwork variant="web" /><span className="related-meta">02 / MANAGEMENT INTERFACE</span><h3>FRIDAY Dashboard <span>↗</span></h3><p>{dashboard.description}</p><span className="related-status">{dashboard.status}</span></button></Reveal>
-        <Reveal delay={0.12}><button className="related-card" onClick={() => setActive(legal)}><ProjectArtwork variant="legal" /><span className="related-meta">03 / DOCUMENTATION</span><h3>FRIDAY Legal <span>↗</span></h3><p>{legal.description}</p><span className="related-status">{legal.status}</span></button></Reveal>
+      <div className="eco-extra">
+        <Reveal className="eco-slot">
+          <span className="micro-label">STANDALONE BUILD / SLOT 1</span>
+          <div><h3>Coming next</h3><p>A smaller build that stands on its own. Send me the repo link and I'll add it here.</p></div>
+        </Reveal>
+        <Reveal className="eco-slot" delay={0.1}>
+          <span className="micro-label">UTILITY / SLOT 2</span>
+          <div><h3>Coming next</h3><p>A quick utility or script. Send me the repo link and I'll add it here.</p></div>
+        </Reveal>
       </div>
       <p className="concept-note">FRIDAY Premium remains an unlaunched concept and is not presented as a live product.</p>
-      <AnimatePresence>{active && <ProjectDetails project={active} onClose={() => setActive(null)} />}</AnimatePresence>
     </section>
   )
 }
 
+function PermissionPreviewer() {
+  const [selected, setSelected] = useState(defaultPermissions)
+  const value = selected.reduce((total, bit) => total | (1n << BigInt(bit)), 0n)
+  const toggle = (bit) => setSelected((current) => current.includes(bit) ? current.filter((b) => b !== bit) : [...current, bit])
+  return (
+    <div className="lab-box">
+      <span className="micro-label">LAB / 001</span>
+      <h3>Permission bitfield</h3>
+      <p>Pick Discord permissions and see the combined integer your bot would send. Values follow Discord's bit positions.</p>
+      <div className="perm-grid">
+        {permissionBits.map(([name, bit]) => (
+          <button key={name} aria-pressed={selected.includes(bit)} onClick={() => toggle(bit)}>
+            <span>{name}</span><i>{bit}</i>
+          </button>
+        ))}
+      </div>
+      <div className="perm-result" aria-live="polite">
+        <span>Decimal: <code>{value.toString()}</code></span>
+        <span>Hex: <code>0x{value.toString(16).toUpperCase()}</code></span>
+        <button className="perm-reset" onClick={() => setSelected([])}>Clear all</button>
+      </div>
+    </div>
+  )
+}
+
+function MiniTerminal() {
+  const [history, setHistory] = useState([{ type: 'out', text: 'Welcome to the Twirlyverse terminal. ' + terminalHelp }])
+  const [input, setInput] = useState('')
+  const outRef = useRef(null)
+
+  useEffect(() => {
+    if (outRef.current) outRef.current.scrollTop = outRef.current.scrollHeight
+  }, [history])
+
+  const responses = {
+    help: terminalHelp,
+    whoami: 'Adrien, aka Twirly. Developer in progress, builder by instinct, based in Mumbai.',
+    stack: 'JavaScript, HTML, CSS, Node.js, discord.js v14, Firebase / Firestore, Git, GitHub, Render. Learning: Python.',
+    python: "print('hello, twirlyverse')  # still learning, so this is where it starts",
+  }
+
+  const run = (event) => {
+    event.preventDefault()
+    const command = input.trim().toLowerCase()
+    if (!command) return
+    if (command === 'clear') {
+      setHistory([])
+    } else {
+      const reply = responses[command] ?? `command not found: ${command}. Try 'help'.`
+      setHistory((current) => [...current, { type: 'in', text: command }, { type: 'out', text: reply }])
+    }
+    setInput('')
+  }
+
+  return (
+    <div className="lab-box">
+      <span className="micro-label">LAB / 002</span>
+      <h3>Mini terminal</h3>
+      <p>A tiny command line. Try help, whoami, stack, python or clear.</p>
+      <div className="terminal" role="region" aria-label="Interactive terminal">
+        <div className="terminal-out" ref={outRef} aria-live="polite">
+          {history.map((line, i) => (
+            <p key={i} className={line.type === 'in' ? 'prompt' : undefined}>{line.type === 'in' ? `twirly@web:~$ ${line.text}` : line.text}</p>
+          ))}
+        </div>
+        <form className="terminal-form" onSubmit={run}>
+          <label htmlFor="term-input">$</label>
+          <input id="term-input" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="off" spellCheck="false" aria-label="Terminal command" />
+        </form>
+      </div>
+    </div>
+  )
+}
+
 function Playground() {
+  const reduce = useReducedMotion()
+  const [open, setOpen] = useState(true)
   return (
     <section className="playground-section section-pad" id="playground">
-      <SectionIntro index="04" kicker="THE PLAYGROUND" title={<>Room to try.<br /><em>Space to grow.</em></>}><span>A corner reserved for experiments, prototypes and the things that start with “what if?”</span></SectionIntro>
-      <Reveal className="playground-panel"><div className="playground-symbol">✳</div><div><span className="micro-label">CURRENTLY OPEN-ENDED</span><h3>The next idea<br />isn't here <em>yet.</em></h3><p>This space will grow as new experiments become worth sharing. No filler projects, just things that earn their place.</p></div><span className="playground-index">LAB / 001</span></Reveal>
+      <SectionIntro index="04" kicker="THE PLAYGROUND" title={<>Small things<br /><em>you can play with.</em></>}><span>Two quick experiments built into the page. They run in the browser, with no backend.</span></SectionIntro>
+      <button className="playground-toggle" aria-expanded={open} aria-controls="lab-widgets" onClick={() => setOpen((v) => !v)}>{open ? 'Hide experiments' : 'Show experiments'}</button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id="lab-widgets" className="lab-widgets" key="lab"
+            initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: 10 }} transition={{ duration: 0.5, ease }}>
+            <PermissionPreviewer />
+            <MiniTerminal />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }
@@ -347,10 +469,23 @@ function Craft() {
 }
 
 function Setup() {
+  const now = [
+    ['BUILDING', 'FRIDAY V2 and its dashboard'],
+    ['LEARNING', 'Python'],
+    ['EDITOR & WORKFLOW', 'VS Code, Git and GitHub'],
+    ['OFF THE MAIN THREAD', 'Minecraft modding & optimisation'],
+  ]
   return (
     <section className="setup-section section-pad" id="setup">
-      <SectionIntro index="06" kicker="BEHIND THE SCREEN" title={<>The tools behind<br /><em>the tinkering.</em></>}><span>The setup I use to build, test, play and learn.</span></SectionIntro>
-      <div className="setup-layout"><Reveal className="setup-specs"><dl>{setup.map(([label, value], i) => <div key={label}><span>0{i + 1}</span><dt>{label}</dt><dd>{value}</dd></div>)}</dl></Reveal><Reveal className="setup-note"><span className="micro-label">OFF THE MAIN THREAD</span><p>When I'm not building, I'm usually exploring PC hardware, gaming technology or Minecraft modding and optimisation.</p><span className="setup-stamp">MUMBAI / INDIA</span></Reveal></div>
+      <SectionIntro index="06" kicker="BEHIND THE SCREEN" title={<>The tools behind<br /><em>the tinkering.</em></>}><span>The hardware I build, test and play on, and what I'm working on right now.</span></SectionIntro>
+      <div className="setup-layout">
+        <Reveal className="setup-specs"><dl>{setup.map(([label, value], i) => <div key={label}><span>0{i + 1}</span><dt>{label}</dt><dd>{value}</dd></div>)}</dl></Reveal>
+        <Reveal className="setup-note">
+          <span className="micro-label">NOW / WORKFLOW</span>
+          <ul className="now-list">{now.map(([k, v]) => <li key={k}><span>{k}</span><strong>{v}</strong></li>)}</ul>
+          <span className="setup-stamp">MUMBAI / INDIA</span>
+        </Reveal>
+      </div>
     </section>
   )
 }
